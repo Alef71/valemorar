@@ -49,7 +49,7 @@
 <body class="bg-brand-cream text-brand-textPrimary font-sans antialiased flex flex-col min-h-screen">
 
     <!-- HEADER DINÂMICO -->
-    <header class="app-header-sticky px-4 sm:px-6 lg:px-12 py-3.5 border-b border-[#dfd7c8] bg-white/90 backdrop-blur-md sticky top-0 z-50">
+    <header class="app-header-sticky px-4 sm:px-6 lg:px-12 py-3.5 border-b border-[#dfd7c8] bg-brand-cream/90 backdrop-blur-md sticky top-0 z-50">
         <div class="max-w-7xl mx-auto flex items-center justify-between gap-4">
             <a href="index.html" class="brand-logo-link flex items-center gap-3 group focus:outline-none">
                 <img src="../imagem/vale%20morar.jpeg" alt="Vale Morar" class="h-10 w-auto object-contain rounded-md">
@@ -70,10 +70,10 @@
     <main class="dashboard-container flex-1 max-w-7xl mx-auto px-4 sm:px-6 lg:px-12 py-8 grid grid-cols-1 lg:grid-cols-4 gap-8">
         
         <!-- CARD DE PERFIL -->
-        <aside class="profile-card bg-white p-6 rounded-2xl border border-[#dfd7c8] shadow-sm flex flex-col items-center text-center h-fit">
+        <aside class="profile-card bg-[#fbf9f4] p-6 rounded-2xl border border-[#dfd7c8] shadow-sm flex flex-col items-center text-center h-fit">
             <div class="avatar-wrapper mb-4">
                 <button type="button" id="btn-selecionar-foto-perfil" class="group relative block cursor-pointer rounded-full focus:outline-none focus:ring-2 focus:ring-brand-gold focus:ring-offset-2" aria-label="Alterar foto de perfil">
-                    <img id="user-avatar" src="https://via.placeholder.com/120" alt="Foto de Perfil" class="w-28 h-28 rounded-full object-cover border-2 border-brand-gold">
+                    <img id="user-avatar" src="https://via.placeholder.com/120" alt="Foto de Perfil" class="w-36 h-36 rounded-full object-cover border-2 border-brand-gold">
                     <span class="absolute inset-0 flex items-center justify-center rounded-full bg-black/55 text-xs font-bold text-white opacity-0 transition group-hover:opacity-100 group-focus:opacity-100">Alterar foto</span>
                 </button>
             </div>
@@ -89,13 +89,13 @@
 
         <!-- SEÇÃO DE CONTEÚDO E AÇÕES -->
         <section class="dashboard-content lg:col-span-3 space-y-6">
-            <div class="welcome-banner bg-white p-6 rounded-2xl border border-[#dfd7c8] shadow-sm">
+            <div class="welcome-banner bg-[#fbf9f4] p-6 rounded-2xl border border-[#dfd7c8] shadow-sm">
                 <h2 class="text-2xl font-bold text-brand-textPrimary">Olá, <span id="welcome-name">Usuário</span>! 👋</h2>
                 <p class="text-sm text-brand-textSecondary mt-1">Gerencie seu perfil, endereço e anúncios do sistema.</p>
             </div>
 
             <!-- CARD DE ENDEREÇO CADASTRADO DO PERFIL -->
-            <div class="content-box bg-white p-6 rounded-2xl border border-[#dfd7c8] shadow-sm">
+            <div class="content-box bg-[#fbf9f4] p-6 rounded-2xl border border-[#dfd7c8] shadow-sm">
                 <h3 class="text-lg font-bold text-brand-textPrimary mb-3">Meu Endereço Pessoal</h3>
                 <p class="text-xs text-brand-textSecondary mb-3">Este endereço fica salvo apenas neste navegador e não é enviado ao servidor.</p>
                 <div id="endereco-info-container">
@@ -105,7 +105,7 @@
 
             <!-- CARDS DE ESTATÍSTICAS E NOVO ANÚNCIO -->
             <div class="stats-grid grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div class="stat-card bg-white p-6 rounded-2xl border border-[#dfd7c8] shadow-sm flex flex-col justify-between">
+                <div class="stat-card bg-[#fbf9f4] p-6 rounded-2xl border border-[#dfd7c8] shadow-sm flex flex-col justify-between">
                     <div>
                         <h4 class="text-sm font-bold text-brand-textSecondary">Meus Anúncios</h4>
                         <p class="stat-number text-3xl font-extrabold text-brand-green mt-2" id="total-anuncios">0</p>
@@ -113,7 +113,7 @@
                     <a href="#secao-meus-anuncios" class="stat-link text-xs font-bold text-brand-gold hover:underline mt-4 inline-block">Ver todos</a>
                 </div>
                 
-                <div class="stat-card action-card bg-white p-6 rounded-2xl border border-[#dfd7c8] shadow-sm flex flex-col justify-between">
+                <div class="stat-card action-card bg-[#fbf9f4] p-6 rounded-2xl border border-[#dfd7c8] shadow-sm flex flex-col justify-between">
                     <div>
                         <h4 class="text-sm font-bold text-brand-textSecondary">Novo Imóvel</h4>
                         <p class="stat-desc text-xs text-brand-textSecondary mt-1">Anuncie um imóvel para alugar ou vender.</p>
@@ -123,7 +123,7 @@
             </div>
 
             <!-- LISTAGEM DOS MEUS ANÚNCIOS -->
-            <div class="content-box bg-white p-6 rounded-2xl border border-[#dfd7c8] shadow-sm" id="secao-meus-anuncios">
+            <div class="content-box bg-[#fbf9f4] p-6 rounded-2xl border border-[#dfd7c8] shadow-sm" id="secao-meus-anuncios">
                 <h3 class="text-lg font-bold text-brand-textPrimary mb-3">Meus Anúncios Publicados</h3>
                 <div id="anuncios-info-container">
                     <p class="empty-message text-sm text-brand-textSecondary">Nenhum anúncio cadastrado ainda.</p>
@@ -135,7 +135,7 @@
 
     <!-- MODAL 1: EDITAR PERFIL -->
     <div class="modal-overlay hidden fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center p-4" id="modal-perfil">
-        <div class="modal-card bg-white rounded-2xl max-w-md w-full p-6 border border-[#dfd7c8] shadow-2xl">
+        <div class="modal-card bg-[#fbf9f4] rounded-2xl max-w-md w-full p-6 border border-[#dfd7c8] shadow-2xl">
             <div class="modal-header flex justify-between items-center mb-4">
                 <h3 class="text-lg font-bold text-brand-textPrimary">Editar Perfil</h3>
                 <button class="btn-close text-xl font-bold text-brand-textSecondary" id="btn-fechar-modal-perfil">&times;</button>
@@ -163,7 +163,7 @@
 
     <!-- MODAL 2: CADASTRAR / EDITAR ENDEREÇO DA CONTA -->
     <div class="modal-overlay hidden fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center p-4" id="modal-endereco">
-        <div class="modal-card bg-white rounded-2xl max-w-lg w-full p-6 border border-[#dfd7c8] shadow-2xl">
+        <div class="modal-card bg-[#fbf9f4] rounded-2xl max-w-lg w-full p-6 border border-[#dfd7c8] shadow-2xl">
             <div class="modal-header flex justify-between items-center mb-4">
                 <h3 id="modal-endereco-titulo" class="text-lg font-bold text-brand-textPrimary">Endereço do Perfil</h3>
                 <button class="btn-close text-xl font-bold text-brand-textSecondary" id="btn-fechar-modal-endereco">&times;</button>
@@ -216,7 +216,7 @@
 
     <!-- MODAL 3: CADASTRAR / EDITAR ANÚNCIO -->
     <div class="modal-overlay hidden fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center p-4 overflow-y-auto" id="modal-anuncio">
-        <div class="modal-card bg-white rounded-2xl max-w-2xl w-full p-6 border border-[#dfd7c8] shadow-2xl max-h-[90vh] overflow-y-auto">
+        <div class="modal-card bg-[#fbf9f4] rounded-2xl max-w-2xl w-full p-6 border border-[#dfd7c8] shadow-2xl max-h-[90vh] overflow-y-auto">
             <div class="modal-header flex justify-between items-center mb-4">
                 <h3 id="modal-anuncio-titulo" class="text-lg font-bold text-brand-textPrimary">Criar Anúncio</h3>
                 <button class="btn-close text-xl font-bold text-brand-textSecondary" id="btn-fechar-modal-anuncio">&times;</button>
@@ -312,6 +312,17 @@
                         <label for="anuncio-estado" class="block text-xs font-bold text-brand-textSecondary mb-1">Estado (UF)</label>
                         <input type="text" id="anuncio-estado" placeholder="MG" minlength="2" maxlength="2" required class="w-full px-3 py-2 rounded-lg border border-[#dcd6c9] bg-[#fcfbf9] text-sm uppercase">
                     </div>
+                </div>
+                <input type="hidden" id="anuncio-latitude">
+                <input type="hidden" id="anuncio-longitude">
+                <div class="space-y-2">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <p class="text-xs text-brand-textSecondary">Localize o endereço e confira o ponto exato no mapa. Você pode arrastar o marcador.</p>
+                        <button type="button" id="btn-localizar-imovel" class="rounded-lg bg-brand-green px-3 py-2 text-xs font-bold text-white hover:bg-brand-greenSoft">Localizar endereço</button>
+                    </div>
+                    <div id="anuncio-mapa-status" class="text-xs text-brand-textSecondary" role="status" aria-live="polite">A localização do imóvel será exibida aqui.</div>
+                    <div id="anuncio-mapa" class="h-64 w-full overflow-hidden rounded-xl border border-[#dfd7c8] bg-[#fcfbf9]" aria-label="Mapa para marcar a localização do imóvel"></div>
+                    <p class="text-[11px] text-brand-textSecondary">A localização marcada será exibida publicamente no anúncio.</p>
                 </div>
 
                 <!-- 3. DETALHES DO IMÓVEL -->
@@ -447,6 +458,7 @@
 
     <!-- CARREGAMENTO DOS SCRIPTS -->
     <script src="../js/painel.js"></script>
+    <script src="../js/mapa-imovel.js"></script>
     <script src="../js/anuncio.js"></script>
     <script src="../js/footer.js"></script>
 </body>

@@ -61,4 +61,29 @@ class AnuncioResponseDTOTest {
         assertNull(response.titulo());
         assertNull(response.descricao());
     }
+
+    @Test
+    void includesPropertySpecificationsInPublicResponse() {
+        Imovel imovel = new Imovel();
+        imovel.setBanheiros(2);
+        imovel.setVagasGaragem(0);
+        imovel.setAreaTotal(85.5);
+        Anuncio anuncio = new Anuncio();
+        anuncio.setImovel(imovel);
+
+        AnuncioResponseDTO response = AnuncioResponseDTO.fromEntity(anuncio, null);
+
+        assertEquals(2, response.banheiros());
+        assertEquals(0, response.vagasGaragem());
+        assertEquals(85.5, response.areaTotal());
+    }
+
+    @Test
+    void returnsNullSpecificationsWhenPropertyDoesNotExist() {
+        AnuncioResponseDTO response = AnuncioResponseDTO.fromEntity(new Anuncio(), null);
+
+        assertNull(response.banheiros());
+        assertNull(response.vagasGaragem());
+        assertNull(response.areaTotal());
+    }
 }

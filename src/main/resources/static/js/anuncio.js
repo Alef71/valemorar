@@ -52,6 +52,8 @@ document.addEventListener('DOMContentLoaded', async () => {
     let anuncioEmEdicao = null;
     let imovelEmEdicao = null;
     let enderecoEmEdicao = null;
+    let mapaAnuncio = null;
+    let marcadorAnuncio = null;
 
     // Função para extrair a mensagem de erro exata retornada pelo Backend
     async function extrairMensagemErro(response) {
@@ -110,6 +112,142 @@ document.addEventListener('DOMContentLoaded', async () => {
     const formAnunciarPagina = document.getElementById('form-anunciar');
     const anunciosContainer = document.getElementById('anuncios-info-container');
     const totalAnunciosElem = document.getElementById('total-anuncios');
+    const latitudeInput = document.getElementById('anuncio-latitude');
+    const longitudeInput = document.getElementById('anuncio-longitude');
+    const mapaAnuncioStatus = document.getElementById('anuncio-mapa-status');
+    const camposEnderecoMapa = [
+        'anuncio-cep',
+        'anuncio-logradouro',
+        'anuncio-numero',
+        'anuncio-bairro',
+        'anuncio-cidade',
+        'anuncio-estado'
+    ].map(id => document.getElementById(id)).filter(Boolean);
+
+    function atualizarCoordenadas(latitude, longitude, mensagem) {
+        latitudeInput.value = String(latitude);
+        longitudeInput.value = String(longitude);
+        if (mapaAnuncioStatus) mapaAnuncioStatus.textContent = mensagem;
+    }
+
+    function obterEnderecoParaMapa() {
+        return [
+            obterValor('anuncio-logradouro'),
+            obterValor('anuncio-numero'),
+            obterValor('anuncio-bairro'),
+            obterValor('anuncio-cidade'),
+            obterValor('anuncio-estado'),
+            obterValor('anuncio-cep'),
+            'Brasil'
+        ].filter(Boolean).join(', ');
+    }
+
+    function colocarMarcadorNoMapa(posicao, mensagem) {
+        const google = window.google.maps;
+        if (!marcadorAnuncio) {
+            marcadorAnuncio = new google.Marker({
+                map: mapaAnuncio,
+                position: posicao,
+                draggable: true,
+                title: 'Localização do imóvel'
+            });
+            marcadorAnuncio.addListener('dragend', evento => {
+                atualizarCoordenadas(evento.latLng.lat(), evento.latLng.lng(), 'Ponto ajustado. A localização será salva no anúncio.');
+            });
+        } else {
+            marcadorAnuncio.setPosition(posicao);
+            marcadorAnuncio.setMap(mapaAnuncio);
+        }
+        mapaAnuncio.setCenter(posicao);
+        mapaAnuncio.setZoom(17);
+        atualizarCoordenadas(posicao.lat, posicao.lng, mensagem);
+    }
+
+    async function inicializarMapaAnuncio() {
+        try {
+            const google = await window.GoogleMapsImovel.carregarGoogleMaps();
+            const temCoordenadas = latitudeInput.value !== '' && longitudeInput.value !== '';
+            const posicaoInicial = temCoordenadas
+                ? { lat: Number(latitudeInput.value), lng: Number(longitudeInput.value) }
+                : { lat: -17.8, lng: -42.5 };
+
+            if (!mapaAnuncio) {
+                mapaAnuncio = new google.Map(document.getElementById('anuncio-mapa'), {
+                    center: posicaoInicial,
+                    zoom: temCoordenadas ? 16 : 7,
+                    mapTypeControl: false,
+                    streetViewControl: false,
+                    fullscreenControl: true
+                });
+                mapaAnuncio.addListener('click', evento => {
+                    if (evento.latLng) {
+                        colocarMarcadorNoMapa(
+                            { lat: evento.latLng.lat(), lng: evento.latLng.lng() },
+                            'Ponto marcado no mapa. Arraste o marcador para ajustar a posição.'
+                        );
+                    }
+                });
+            } else {
+                mapaAnuncio.setCenter(posicaoInicial);
+                mapaAnuncio.setZoom(temCoordenadas ? 16 : 7);
+            }
+
+            if (temCoordenadas) {
+                colocarMarcadorNoMapa(posicaoInicial, 'Localização salva. Arraste o marcador se precisar ajustar.');
+            } else {
+                if (marcadorAnuncio) {
+                    marcadorAnuncio.setMap(null);
+                    marcadorAnuncio = null;
+                }
+                if (mapaAnuncioStatus) {
+                    mapaAnuncioStatus.textContent = 'Localize o endereço para marcar a casa no mapa.';
+                }
+            }
+        } catch (error) {
+            console.error('Não foi possível inicializar o mapa do anúncio:', error);
+            if (mapaAnuncioStatus) mapaAnuncioStatus.textContent = error.message;
+        }
+    }
+
+    const botaoLocalizarImovel = document.getElementById('btn-localizar-imovel');
+    if (botaoLocalizarImovel) {
+        botaoLocalizarImovel.addEventListener('click', async () => {
+            botaoLocalizarImovel.disabled = true;
+            if (mapaAnuncioStatus) mapaAnuncioStatus.textContent = 'Localizando endereço...';
+            try {
+                const campoInvalido = camposEnderecoMapa.find(campo => !campo.checkValidity());
+                if (campoInvalido) {
+                    campoInvalido.reportValidity();
+                    throw new Error('Preencha o endereço completo antes de localizar no mapa.');
+                }
+                const resultado = await window.GoogleMapsImovel.geocodificar(obterEnderecoParaMapa());
+                await inicializarMapaAnuncio();
+                colocarMarcadorNoMapa(
+                    { lat: resultado.latitude, lng: resultado.longitude },
+                    `Endereço localizado: ${resultado.enderecoFormatado}. Confira e ajuste o marcador, se necessário.`
+                );
+            } catch (error) {
+                console.error('Não foi possível localizar o endereço do imóvel:', error);
+                if (mapaAnuncioStatus) mapaAnuncioStatus.textContent = error.message;
+            } finally {
+                botaoLocalizarImovel.disabled = false;
+            }
+        });
+    }
+
+    camposEnderecoMapa.forEach(campo => {
+        campo.addEventListener('input', () => {
+            latitudeInput.value = '';
+            longitudeInput.value = '';
+            if (marcadorAnuncio) {
+                marcadorAnuncio.setMap(null);
+                marcadorAnuncio = null;
+            }
+            if (mapaAnuncioStatus) {
+                mapaAnuncioStatus.textContent = 'O endereço foi alterado. Localize-o novamente para atualizar o ponto do mapa.';
+            }
+        });
+    });
 
     // Gerenciador de Fotos
     const inputFotoUrl = document.getElementById('foto-url-input');
@@ -218,37 +356,52 @@ document.addEventListener('DOMContentLoaded', async () => {
 
         anunciosContainer.innerHTML = lista.map(anuncio => {
             const tagsFormatted = anuncio.tags && anuncio.tags.length > 0 
-                ? anuncio.tags.map(t => `<span class="bg-gray-200 text-gray-800 text-[10px] font-semibold px-2 py-0.5 rounded mr-1">${escaparHTML(t)}</span>`).join('') 
+                ? anuncio.tags.map(t => `<span class="inline-block bg-brand-cream text-brand-brown text-[10px] font-semibold px-2 py-0.5 rounded-full mr-1 mb-1">${escaparHTML(t)}</span>`).join('')
                 : '<em class="text-xs text-gray-400">Nenhuma tag</em>';
 
             const tipoSeguro = escaparHTML(anuncio.tipoImovel || 'Imóvel');
             const modalidadeSegura = escaparHTML(anuncio.modalidade || 'ALUGUEL');
             const statusSeguro = escaparHTML(anuncio.status || 'ATIVO');
+            const corStatus = (anuncio.status || 'ATIVO').toUpperCase() === 'ATIVO'
+                ? 'bg-brand-green/10 text-brand-green'
+                : 'bg-stone-200 text-stone-700';
+            const idSeguro = escaparHTML(anuncio.id);
+            const linkDetalhes = `detalhes-imovel.html?id=${encodeURIComponent(anuncio.id)}`;
+            const fotoCapa = anuncio.fotoCapa
+                ? `<img src="${escaparHTML(anuncio.fotoCapa)}" alt="Foto de capa do imóvel" loading="lazy" class="h-full w-full object-cover" onerror="this.classList.add('hidden');this.nextElementSibling.classList.remove('hidden')">`
+                : '';
 
             return `
-                <div class="anuncio-card border border-[#dfd7c8] p-4 rounded-xl mb-4 bg-white shadow-sm">
-                    <div class="flex justify-between items-center mb-2">
-                        <h4 class="font-bold text-brand-textPrimary">${tipoSeguro} (${modalidadeSegura})</h4>
-                        <span class="status-badge px-2 py-1 rounded text-xs font-bold bg-gray-100 text-brand-textPrimary">
-                            ${statusSeguro}
-                        </span>
+                <div class="anuncio-card border border-[#dfd7c8] p-4 rounded-xl mb-4 bg-[#fcfbf9] shadow-sm">
+                    <div class="flex items-start gap-3">
+                        <a href="${linkDetalhes}" aria-label="Visualizar anúncio de ${tipoSeguro}" class="h-20 w-20 shrink-0 overflow-hidden rounded-lg bg-brand-cream">
+                            ${fotoCapa}
+                            <span class="${fotoCapa ? 'hidden' : ''} material-symbols-outlined text-brand-green text-3xl p-6" aria-hidden="true">home</span>
+                        </a>
+                        <div class="min-w-0 flex-1">
+                            <div class="flex flex-wrap justify-between items-start gap-2 mb-2">
+                                <h4 class="font-bold text-brand-textPrimary">${tipoSeguro} (${modalidadeSegura})</h4>
+                                <span class="status-badge px-2 py-1 rounded text-xs font-bold ${corStatus}">${statusSeguro}</span>
+                            </div>
+                            <p class="text-xs text-brand-textSecondary mb-2">
+                                <strong>Valor:</strong> R$ ${parseFloat(anuncio.valor || 0).toFixed(2)} |
+                                <strong>Condomínio:</strong> R$ ${parseFloat(anuncio.valorCondominio || 0).toFixed(2)} |
+                                <strong>IPTU:</strong> R$ ${parseFloat(anuncio.valorIptu || 0).toFixed(2)}
+                            </p>
+                            <p class="text-xs text-brand-textSecondary mb-2">
+                                <strong>Quartos:</strong> ${escaparHTML(anuncio.quartos ?? anuncio.imovel?.quartos ?? 0)} | <strong>Tags:</strong> ${tagsFormatted}
+                            </p>
+                        </div>
                     </div>
-                    <p class="text-xs text-brand-textSecondary mb-2">
-                        <strong>Valor:</strong> R$ ${parseFloat(anuncio.valor || 0).toFixed(2)} | 
-                        <strong>Condomínio:</strong> R$ ${parseFloat(anuncio.valorCondominio || 0).toFixed(2)} | 
-                        <strong>IPTU:</strong> R$ ${parseFloat(anuncio.valorIptu || 0).toFixed(2)}
-                    </p>
-                    <p class="text-xs text-brand-textSecondary mb-2">
-                        <strong>Quartos:</strong> ${anuncio.quartos || anuncio.imovel?.quartos || 0} | <strong>Tags:</strong> ${tagsFormatted}
-                    </p>
-                    <p class="text-[11px] text-gray-500 mb-3">
+                    <p class="text-[11px] text-gray-500 mt-3 mb-3">
                         <strong>Expira em:</strong> ${anuncio.expiraEm ? new Date(anuncio.expiraEm).toLocaleDateString('pt-BR') : 'Não definida'}
                     </p>
                     <div class="anuncio-actions flex gap-2 flex-wrap">
-                        <button class="btn-editar-anuncio px-3 py-1 bg-gray-100 hover:bg-gray-200 text-xs font-bold rounded border" data-id="${anuncio.id}">Editar</button>
-                        <button class="btn-status-anuncio px-3 py-1 bg-gray-100 hover:bg-gray-200 text-xs font-bold rounded border" data-id="${anuncio.id}" data-status="${statusSeguro}">Alterar Status</button>
-                        <button class="btn-renovar-anuncio px-3 py-1 bg-gray-100 hover:bg-gray-200 text-xs font-bold rounded border" data-id="${anuncio.id}">Renovar (90d)</button>
-                        <button class="btn-deletar-anuncio px-3 py-1 bg-red-600 hover:bg-red-700 text-white text-xs font-bold rounded" data-id="${anuncio.id}">Excluir</button>
+                        <a href="${linkDetalhes}" class="px-3 py-1 bg-brand-green hover:bg-[#112B1F] text-white text-xs font-bold rounded">Ver anúncio</a>
+                        <button class="btn-editar-anuncio px-3 py-1 bg-gray-100 hover:bg-gray-200 text-xs font-bold rounded border" data-id="${idSeguro}">Editar</button>
+                        <button class="btn-status-anuncio px-3 py-1 bg-gray-100 hover:bg-gray-200 text-xs font-bold rounded border" data-id="${idSeguro}" data-status="${statusSeguro}">Alterar Status</button>
+                        <button class="btn-renovar-anuncio px-3 py-1 bg-gray-100 hover:bg-gray-200 text-xs font-bold rounded border" data-id="${idSeguro}">Renovar (90d)</button>
+                        <button class="btn-deletar-anuncio px-3 py-1 bg-red-600 hover:bg-red-700 text-white text-xs font-bold rounded" data-id="${idSeguro}">Excluir</button>
                     </div>
                 </div>
             `;
@@ -437,6 +590,8 @@ document.addEventListener('DOMContentLoaded', async () => {
         setVal('anuncio-complemento', enderecoEmEdicao?.complemento || '');
         setVal('anuncio-bairro', enderecoEmEdicao?.bairro || '');
         setVal('anuncio-estado', enderecoEmEdicao?.estado || '');
+        setVal('anuncio-latitude', enderecoEmEdicao?.latitude ?? '');
+        setVal('anuncio-longitude', enderecoEmEdicao?.longitude ?? '');
         setVal('anuncio-modalidade', anuncio?.modalidade || 'ALUGUEL');
         setVal('anuncio-tipo-imovel', imovelEmEdicao?.tipoImovel || 'RESIDENCIAL');
         setVal('anuncio-quartos', imovelEmEdicao?.quartos ?? 0);
@@ -459,7 +614,10 @@ document.addEventListener('DOMContentLoaded', async () => {
 
         renderizarFotos();
 
-        if (modalAnuncio) modalAnuncio.classList.remove('hidden');
+        if (modalAnuncio) {
+            modalAnuncio.classList.remove('hidden');
+            inicializarMapaAnuncio();
+        }
     }
 
     function obterValor(id) {
@@ -471,6 +629,12 @@ document.addEventListener('DOMContentLoaded', async () => {
         return valor ? Number(valor) : null;
     }
 
+    function obterCoordenadas() {
+        const latitude = obterNumero('anuncio-latitude');
+        const longitude = obterNumero('anuncio-longitude');
+        return latitude === null || longitude === null ? null : { latitude, longitude };
+    }
+
     function obterEnderecoPayload() {
         return {
             logradouro: obterValor('anuncio-logradouro'),
@@ -479,7 +643,8 @@ document.addEventListener('DOMContentLoaded', async () => {
             bairro: obterValor('anuncio-bairro'),
             cidade: obterValor('anuncio-cidade'),
             estado: obterValor('anuncio-estado').toUpperCase(),
-            cep: obterValor('anuncio-cep')
+            cep: obterValor('anuncio-cep'),
+            ...(obterCoordenadas() || { latitude: null, longitude: null })
         };
     }
 
@@ -596,7 +761,9 @@ document.addEventListener('DOMContentLoaded', async () => {
             bairro: dadosForm.bairro || 'Centro',
             cidade: dadosForm.cidade || 'Diamantina',
             estado: (dadosForm.estado || 'MG').toUpperCase(),
-            cep: cepVal
+            cep: cepVal,
+            latitude: dadosForm.latitude ?? null,
+            longitude: dadosForm.longitude ?? null
         };
 
         const resEndereco = await fetch(`${API_BASE}/enderecos`, {
@@ -721,6 +888,10 @@ document.addEventListener('DOMContentLoaded', async () => {
                 if (isNaN(valorRaw) || valorRaw <= 0) {
                     throw new Error('Por favor, informe um valor válido para o anúncio.');
                 }
+                const coordenadas = obterCoordenadas();
+                if (latitudeInput && !coordenadas) {
+                    throw new Error('Localize o endereço e marque a posição do imóvel no mapa antes de salvar.');
+                }
 
                 if (isUpdate) {
                     const imovelId = document.getElementById('anuncio-imovel-id')?.value;
@@ -787,6 +958,8 @@ document.addEventListener('DOMContentLoaded', async () => {
                         bairro: getVal('anuncio-bairro') || getVal('end-bairro') || 'Centro',
                         cidade: getVal('anuncio-cidade') || getVal('end-cidade') || 'Diamantina',
                         estado: getVal('anuncio-estado') || getVal('end-estado') || 'MG',
+                        latitude: coordenadas?.latitude ?? null,
+                        longitude: coordenadas?.longitude ?? null,
                         
                         titulo: getVal('anuncio-titulo'),
                         descricao: getVal('anuncio-descricao'),
@@ -852,6 +1025,8 @@ document.addEventListener('DOMContentLoaded', async () => {
                     bairro: getVal('anuncio-bairro') || 'Centro',
                     cidade: getVal('anuncio-cidade') || 'Diamantina',
                     estado: getVal('anuncio-estado') || 'MG',
+                    latitude: obterCoordenadas()?.latitude ?? null,
+                    longitude: obterCoordenadas()?.longitude ?? null,
                     
                     titulo: getVal('anuncio-titulo'),
                     descricao: getVal('anuncio-descricao'),

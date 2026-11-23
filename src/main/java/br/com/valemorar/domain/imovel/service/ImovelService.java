@@ -1,7 +1,9 @@
 package br.com.valemorar.domain.imovel.service;
 
+import br.com.valemorar.domain.endereco.repository.EnderecoRepository;
 import br.com.valemorar.domain.imovel.Imovel;
 import br.com.valemorar.domain.imovel.dto.ImovelCreateDTO;
+import br.com.valemorar.domain.imovel.dto.ImovelLocalizacaoResponseDTO;
 import br.com.valemorar.domain.imovel.dto.ImovelResponseDTO;
 import br.com.valemorar.domain.imovel.repository.ImovelRepository;
 import org.springframework.data.domain.Page;
@@ -16,9 +18,11 @@ import java.util.UUID;
 public class ImovelService {
 
     private final ImovelRepository imovelRepository;
+    private final EnderecoRepository enderecoRepository;
 
-    public ImovelService(ImovelRepository imovelRepository) {
+    public ImovelService(ImovelRepository imovelRepository, EnderecoRepository enderecoRepository) {
         this.imovelRepository = imovelRepository;
+        this.enderecoRepository = enderecoRepository;
     }
 
     @Transactional
@@ -43,6 +47,15 @@ public class ImovelService {
         Imovel imovel = imovelRepository.findById(id)
                 .orElseThrow(() -> new IllegalArgumentException("Imóvel não encontrado"));
         return ImovelResponseDTO.fromEntity(imovel);
+    }
+
+    @Transactional(readOnly = true)
+    public ImovelLocalizacaoResponseDTO buscarLocalizacao(UUID id) {
+        Imovel imovel = imovelRepository.findById(id)
+                .orElseThrow(() -> new IllegalArgumentException("Imóvel não encontrado"));
+        var endereco = enderecoRepository.findById(imovel.getEnderecoId())
+                .orElseThrow(() -> new IllegalArgumentException("Endereço do imóvel não encontrado"));
+        return new ImovelLocalizacaoResponseDTO(endereco.getLatitude(), endereco.getLongitude());
     }
 
     @Transactional(readOnly = true)

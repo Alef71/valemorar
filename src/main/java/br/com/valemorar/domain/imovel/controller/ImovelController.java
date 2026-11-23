@@ -1,6 +1,7 @@
 package br.com.valemorar.domain.imovel.controller;
 
 import br.com.valemorar.domain.imovel.dto.ImovelCreateDTO;
+import br.com.valemorar.domain.imovel.dto.ImovelLocalizacaoResponseDTO;
 import br.com.valemorar.domain.imovel.dto.ImovelResponseDTO;
 import br.com.valemorar.domain.imovel.service.ImovelService;
 import io.swagger.v3.oas.annotations.Operation;
@@ -53,6 +54,11 @@ public class ImovelController {
     @GetMapping("/{id}")
     public ResponseEntity<ImovelResponseDTO> buscarPorId(@PathVariable UUID id) {
         return ResponseEntity.ok(imovelService.buscarPorId(id));
+    }
+
+    @GetMapping("/{id}/localizacao")
+    public ResponseEntity<ImovelLocalizacaoResponseDTO> buscarLocalizacao(@PathVariable UUID id) {
+        return ResponseEntity.ok(imovelService.buscarLocalizacao(id));
     }
 
     @Operation(summary = "Buscar imóveis por locador", description = "Retorna uma página com todos os imóveis pertencentes a um locador")

@@ -22,6 +22,7 @@ public class EnderecoService {
 
     @Transactional
     public EnderecoResponseDTO criar(EnderecoCreateDTO dto) {
+        validarCoordenadas(dto);
         Endereco entity = new Endereco();
         copiarDtoParaEntidade(dto, entity);
 
@@ -56,6 +57,7 @@ public class EnderecoService {
 
     @Transactional
     public EnderecoResponseDTO atualizar(UUID id, EnderecoCreateDTO dto) {
+        validarCoordenadas(dto);
         Endereco entity = repository.findById(id)
                 .orElseThrow(() -> new IllegalArgumentException("Endereço não encontrado"));
 
@@ -83,5 +85,11 @@ public class EnderecoService {
         entity.setCep(dto.cep());
         entity.setLatitude(dto.latitude());
         entity.setLongitude(dto.longitude());
+    }
+
+    private void validarCoordenadas(EnderecoCreateDTO dto) {
+        if ((dto.latitude() == null) != (dto.longitude() == null)) {
+            throw new IllegalArgumentException("Latitude e longitude devem ser informadas juntas.");
+        }
     }
 }

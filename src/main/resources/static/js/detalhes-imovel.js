@@ -99,10 +99,19 @@ document.addEventListener('DOMContentLoaded', async () => {
         }
     }
 
-    renderizarDetalhes(anuncio, imovel, endereco, fotos, locador, erroDetalhes);
+    let localizacao = null;
+    if (anuncio.imovelId) {
+        try {
+            localizacao = await requisitarJson(`/imoveis/${encodeURIComponent(anuncio.imovelId)}/localizacao`);
+        } catch (error) {
+            console.error('Não foi possível carregar a localização pública do imóvel:', error);
+        }
+    }
+
+    renderizarDetalhes(anuncio, imovel, endereco, fotos, locador, erroDetalhes, localizacao);
     configurarComentarios(anuncio);
 
-    function renderizarDetalhes(dadosAnuncio, dadosImovel, dadosEndereco, fotosImovel, dadosLocador, falhaDetalhes) {
+    function renderizarDetalhes(dadosAnuncio, dadosImovel, dadosEndereco, fotosImovel, dadosLocador, falhaDetalhes, localizacaoImovel) {
         const imovel = dadosAnuncio.imovel || dadosAnuncio;
         const enderecoAnuncio = dadosAnuncio.endereco || imovel.endereco || dadosAnuncio;
         const tipo = dadosImovel?.tipoImovel || imovel.tipoImovel || 'Imóvel';
@@ -140,9 +149,10 @@ document.addEventListener('DOMContentLoaded', async () => {
         enderecoElem.innerText = partesEndereco.join(', ') || 'Localização não informada.';
 
         document.getElementById('spec-quartos').innerText = dadosImovel?.quartos ?? imovel.quartos ?? '-';
-        document.getElementById('spec-banheiros').innerText = dadosImovel?.banheiros ?? '-';
-        document.getElementById('spec-vagas').innerText = dadosImovel?.vagasGaragem ?? '-';
-        document.getElementById('spec-area').innerText = dadosImovel?.areaTotal ? `${dadosImovel.areaTotal} m²` : '-';
+        document.getElementById('spec-banheiros').innerText = dadosImovel?.banheiros ?? imovel.banheiros ?? '-';
+        document.getElementById('spec-vagas').innerText = dadosImovel?.vagasGaragem ?? imovel.vagasGaragem ?? '-';
+        const areaTotal = dadosImovel?.areaTotal ?? imovel.areaTotal;
+        document.getElementById('spec-area').innerText = areaTotal != null ? `${areaTotal} m²` : '-';
 
         if (Number(dadosAnuncio.valorCondominio || 0) > 0) {
             document.getElementById('imovel-condominio').classList.remove('hidden');
@@ -157,7 +167,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         const aceitaPet = dadosImovel?.aceitaPet ?? dadosAnuncio.aceitaPet;
         if (aceitaPet === true) tags.unshift('Aceita pet');
         document.getElementById('imovel-tags').innerHTML = tags.length
-            ? tags.map(tag => `<span class="bg-brand-cream border border-[#dfd7c8] text-brand-brown font-bold text-[11px] px-2.5 py-1 rounded-md">${escaparHTML(tag)}</span>`).join('')
+            ? tags.map(tag => `<span class="bg-brand-greenSoft/10 text-brand-green border border-brand-greenSoft/20 text-xs font-semibold px-3 py-1 rounded-full">${escaparHTML(tag)}</span>`).join('')
             : '<span class="text-xs text-stone-400">Nenhum diferencial cadastrado.</span>';
 
         const listaFotos = Array.isArray(fotosImovel)
@@ -181,8 +191,10 @@ document.addEventListener('DOMContentLoaded', async () => {
         }
         const indiceDestaque = miniaturas.indexOf(fotoDestaque);
         galeria.classList.toggle('hidden', miniaturas.length < 2);
+        galeria.classList.toggle('sm:grid', miniaturas.length >= 2);
+        fotoPrincipal.parentElement.classList.toggle('sm:col-span-2', miniaturas.length < 2);
         galeria.innerHTML = miniaturas.map((foto, indice) => `
-            <button type="button" class="thumb-foto h-16 w-20 shrink-0 overflow-hidden rounded-lg border-2 ${indice === indiceDestaque ? 'border-brand-green' : 'border-transparent'}" data-foto-indice="${indice}" aria-label="Exibir foto ${indice + 1}">
+            <button type="button" class="thumb-foto h-16 w-20 shrink-0 overflow-hidden rounded-lg border-2 sm:h-32 sm:w-full ${indice === indiceDestaque ? 'border-brand-green' : 'border-transparent'}" data-foto-indice="${indice}" aria-label="Exibir foto ${indice + 1}">
                 <img src="${escaparHTML(foto.url)}" alt="Miniatura do imóvel" class="h-full w-full object-cover">
             </button>
         `).join('');
@@ -202,9 +214,152 @@ document.addEventListener('DOMContentLoaded', async () => {
 
         if (loadingState) loadingState.classList.add('hidden');
         if (conteudoImovel) conteudoImovel.classList.remove('hidden');
+        configurarMapaLocalizacao(localizacaoImovel, partesEndereco.join(', '));
         if (window.location.hash === '#contato') {
             document.getElementById('contato')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
         }
+    }
+
+    async function configurarMapaLocalizacao(localizacao, enderecoCompleto) {
+        const secao = document.getElementById('localizacao-mapa-section');
+        const mapaElem = document.getElementById('detalhes-mapa');
+        const linkMapa = document.getElementById('link-google-maps');
+        const status = document.getElementById('detalhes-mapa-status');
+        const lista = document.getElementById('locais-proximos');
+        let latitude = Number(localizacao?.latitude);
+        let longitude = Number(localizacao?.longitude);
+        secao.classList.remove('hidden');
+        mapaElem.classList.remove('hidden');
+        lista.classList.remove('hidden');
+
+        const coordenadasInvalidas = localizacao?.latitude == null ||
+            localizacao?.longitude == null ||
+            !Number.isFinite(latitude) ||
+            !Number.isFinite(longitude) ||
+            latitude < -90 || latitude > 90 ||
+            longitude < -180 || longitude > 180;
+
+        if (coordenadasInvalidas) {
+            if (!enderecoCompleto) {
+                status.textContent = 'O anunciante ainda não informou a localização deste imóvel.';
+                mapaElem.classList.add('hidden');
+                linkMapa.classList.add('hidden');
+                lista.classList.add('hidden');
+                return;
+            }
+
+            status.textContent = 'Localizando o endereço no mapa...';
+            try {
+                const resultado = await window.GoogleMapsImovel.geocodificar(enderecoCompleto);
+                latitude = resultado.latitude;
+                longitude = resultado.longitude;
+            } catch (error) {
+                console.error('Não foi possível localizar o endereço no mapa:', error);
+                status.textContent = 'Não foi possível localizar o endereço no mapa.';
+                mapaElem.classList.add('hidden');
+                linkMapa.classList.add('hidden');
+                lista.classList.add('hidden');
+                return;
+            }
+        }
+
+        const centro = { lat: latitude, lng: longitude };
+        linkMapa.href = `https://www.google.com/maps/search/?api=1&query=${latitude},${longitude}`;
+        linkMapa.classList.remove('hidden');
+        try {
+            const google = await window.GoogleMapsImovel.carregarGoogleMaps();
+            const mapa = new google.Map(mapaElem, {
+                center: centro,
+                zoom: 15,
+                mapTypeControl: false,
+                streetViewControl: false,
+                fullscreenControl: true
+            });
+            new google.Marker({ map: mapa, position: centro, title: 'Imóvel anunciado' });
+            buscarLocaisProximos(google, mapa, centro, status, lista);
+        } catch (error) {
+            console.error('Não foi possível carregar o mapa do imóvel:', error);
+            status.textContent = error.message;
+        }
+    }
+
+    async function buscarLocaisProximos(google, mapa, centro, status, lista) {
+        status.textContent = 'Buscando escolas, hospitais e comércios próximos...';
+        try {
+            const resposta = await google.places.Place.searchNearby({
+                fields: ['displayName', 'formattedAddress', 'location', 'types'],
+                locationRestriction: { center: centro, radius: 3000 },
+                includedPrimaryTypes: ['school', 'hospital', 'supermarket', 'shopping_mall', 'store'],
+                maxResultCount: 20
+            });
+            const locaisOrdenados = (resposta.places || [])
+                .filter(local => local.location)
+                .map(local => ({
+                    local,
+                    distancia: calcularDistanciaMetros(centro, {
+                        lat: local.location.lat(),
+                        lng: local.location.lng()
+                    })
+                }))
+                .sort((a, b) => a.distancia - b.distancia);
+
+            if (!locaisOrdenados.length) {
+                status.textContent = 'Nenhuma escola, hospital ou comércio foi encontrado nos arredores.';
+                return;
+            }
+
+            locaisOrdenados.forEach(({ local }) => {
+                new google.Marker({
+                    map: mapa,
+                    position: local.location,
+                    title: local.displayName?.text || 'Local próximo'
+                });
+            });
+
+            lista.innerHTML = locaisOrdenados.slice(0, 10).map(({ local, distancia }, indice) => {
+                const categoria = local.types?.includes('hospital')
+                    ? 'Hospital'
+                    : local.types?.includes('school')
+                        ? 'Escola'
+                        : 'Comércio';
+                const distanciaKm = (distancia / 1000).toLocaleString('pt-BR', {
+                    maximumFractionDigits: 1
+                });
+                return `
+                    <li>
+                        <button type="button" data-local-indice="${indice}" class="w-full rounded-lg border border-[#dfd7c8] p-3 text-left hover:bg-brand-cream">
+                            <span class="block text-xs font-bold text-brand-green">${escaparHTML(categoria)} · ${escaparHTML(local.displayName?.text || 'Local próximo')}</span>
+                            <span class="mt-1 block text-[11px] text-brand-textSecondary">${escaparHTML(local.formattedAddress || 'Endereço não informado')} · ${escaparHTML(distanciaKm)} km</span>
+                        </button>
+                    </li>`;
+            }).join('');
+            lista.classList.remove('hidden');
+            status.textContent = `${locaisOrdenados.length} local(is) encontrado(s) em até 3 km. Distâncias aproximadas em linha reta.`;
+
+            lista.addEventListener('click', evento => {
+                const botao = evento.target.closest('[data-local-indice]');
+                if (!botao) return;
+                const selecao = locaisOrdenados[Number(botao.dataset.localIndice)];
+                if (!selecao) return;
+                mapa.panTo(selecao.local.location);
+                mapa.setZoom(17);
+            });
+        } catch (error) {
+            console.error('Não foi possível buscar escolas, hospitais e comércios próximos:', error);
+            status.textContent = 'Não foi possível carregar os locais próximos. Tente novamente mais tarde.';
+            status.classList.remove('text-brand-textSecondary');
+            status.classList.add('bg-brand-gold/10', 'border', 'border-brand-gold/30', 'text-brand-brown', 'rounded-xl', 'p-3');
+        }
+    }
+
+    function calcularDistanciaMetros(origem, destino) {
+        const radianos = graus => graus * Math.PI / 180;
+        const diferencaLatitude = radianos(destino.lat - origem.lat);
+        const diferencaLongitude = radianos(destino.lng - origem.lng);
+        const a = Math.sin(diferencaLatitude / 2) ** 2
+            + Math.cos(radianos(origem.lat)) * Math.cos(radianos(destino.lat))
+            * Math.sin(diferencaLongitude / 2) ** 2;
+        return 6371000 * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
     }
 
     async function configurarComentarios(dadosAnuncio) {
@@ -249,7 +404,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                     ? data.toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' })
                     : '';
                 return `
-                    <article class="rounded-xl border border-[#dfd7c8] bg-white p-4">
+                    <article class="rounded-xl border border-[#dfd7c8] bg-[#fcfbf9] p-4">
                         <div class="mb-2 flex flex-wrap items-baseline justify-between gap-2">
                             <h3 class="text-sm font-bold text-brand-green">${escaparHTML(comentario.usuarioNome || 'Usuário')}</h3>
                             ${dataFormatada ? `<time class="text-xs text-brand-textSecondary">${escaparHTML(dataFormatada)}</time>` : ''}

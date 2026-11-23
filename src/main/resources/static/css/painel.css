@@ -83,7 +83,7 @@ body {
 
 .welcome-banner {
     border-left: 4px solid var(--painel-verde);
-    background: linear-gradient(120deg, #fff 0%, #fbf8f1 100%);
+    background: linear-gradient(120deg, #fbf9f4 0%, #f7f2e7 100%);
 }
 
 .content-box h3 {

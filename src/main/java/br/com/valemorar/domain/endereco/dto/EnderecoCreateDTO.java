@@ -1,5 +1,7 @@
 package br.com.valemorar.domain.endereco.dto;
 
+import jakarta.validation.constraints.DecimalMax;
+import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
@@ -20,7 +22,11 @@ public record EnderecoCreateDTO(
 
                 @NotBlank(message = "O CEP é obrigatório") @Pattern(regexp = "\\d{5}-?\\d{3}", message = "O CEP deve estar no formato 00000-000 ou 00000000") String cep,
 
+                @DecimalMin(value = "-90.0", message = "A latitude deve estar entre -90 e 90")
+                @DecimalMax(value = "90.0", message = "A latitude deve estar entre -90 e 90")
                 Double latitude,
 
+                @DecimalMin(value = "-180.0", message = "A longitude deve estar entre -180 e 180")
+                @DecimalMax(value = "180.0", message = "A longitude deve estar entre -180 e 180")
                 Double longitude) {
 }

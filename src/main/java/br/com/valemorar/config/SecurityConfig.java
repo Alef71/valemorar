@@ -53,6 +53,8 @@ public class SecurityConfig {
 
                                                 // Endpoints Públicos da API
                                                 .requestMatchers("/api/auth/**").permitAll()
+                                                .requestMatchers("/api/config/google-maps-key").permitAll()
+                                                .requestMatchers(HttpMethod.GET, "/api/imoveis/*/localizacao").permitAll()
                                                 .requestMatchers(HttpMethod.POST, "/api/usuarios").permitAll()
                                                 .requestMatchers(HttpMethod.GET, "/api/anuncios", "/api/anuncios/**")
                                                 .permitAll()
