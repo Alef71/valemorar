@@ -6,15 +6,20 @@ import br.com.valemorar.domain.avaliacao_anucio.AvaliacaoAnuncio;
 import br.com.valemorar.domain.avaliacao_anucio.dto.AvaliacaoAnuncioCreateDTO;
 import br.com.valemorar.domain.avaliacao_anucio.dto.AvaliacaoAnuncioResponseDTO;
 import br.com.valemorar.domain.avaliacao_anucio.repository.AvaliacaoAnuncioRepository;
+import br.com.valemorar.domain.notificacao.dto.NotificacaoCreateDTO;
+import br.com.valemorar.domain.notificacao.service.NotificacaoService;
 import br.com.valemorar.domain.usuario.Usuario;
 import br.com.valemorar.domain.usuario.repository.UsuarioRepository;
 import br.com.valemorar.infra.SecurityUtils;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
 import java.util.function.Function;
@@ -28,14 +33,17 @@ public class AvaliacaoAnuncioService {
     private final AvaliacaoAnuncioRepository repository;
     private final AnuncioRepository anuncioRepository;
     private final UsuarioRepository usuarioRepository;
+    private final NotificacaoService notificacaoService;
 
     public AvaliacaoAnuncioService(
             AvaliacaoAnuncioRepository repository,
             AnuncioRepository anuncioRepository,
-            UsuarioRepository usuarioRepository) {
+            UsuarioRepository usuarioRepository,
+            NotificacaoService notificacaoService) {
         this.repository = repository;
         this.anuncioRepository = anuncioRepository;
         this.usuarioRepository = usuarioRepository;
+        this.notificacaoService = notificacaoService;
     }
 
     @Transactional
@@ -44,6 +52,7 @@ public class AvaliacaoAnuncioService {
             throw new IllegalArgumentException("O anúncio é obrigatório.");
         }
         validarComentario(dto.comentario());
+        validarNota(dto.nota());
 
         Usuario usuario = SecurityUtils.getUsuarioAutenticado();
         Anuncio anuncio = anuncioRepository.findById(dto.anuncioId())
@@ -58,6 +67,12 @@ public class AvaliacaoAnuncioService {
         avaliacao.setCriadoEm(LocalDateTime.now());
 
         AvaliacaoAnuncio salvo = repository.save(avaliacao);
+        atualizarMedia(anuncio);
+        notificacaoService.criar(new NotificacaoCreateDTO(
+                anuncio.getAnuncianteId(),
+                anuncio.getId(),
+                criarMensagemNotificacao(usuario.getNome(), anuncio),
+                "COMENTARIO_ANUNCIO"));
         return AvaliacaoAnuncioResponseDTO.fromEntity(salvo, usuario.getNome());
     }
 
@@ -81,14 +96,19 @@ public class AvaliacaoAnuncioService {
     @Transactional
     public AvaliacaoAnuncioResponseDTO atualizar(UUID id, AvaliacaoAnuncioCreateDTO dto) {
         Usuario usuario = SecurityUtils.getUsuarioAutenticado();
+        validarNota(dto.nota());
+        validarComentario(dto.comentario());
         AvaliacaoAnuncio avaliacao = repository.findById(id)
                 .orElseThrow(() -> new RuntimeException("Avaliação não encontrada"));
         validarAutorDaAvaliacao(avaliacao, usuario.getId());
 
         avaliacao.setNota(dto.nota());
-        avaliacao.setComentario(dto.comentario());
+        avaliacao.setComentario(dto.comentario().trim());
 
         AvaliacaoAnuncio atualizado = repository.save(avaliacao);
+        Anuncio anuncio = anuncioRepository.findById(atualizado.getAnuncioId())
+                .orElseThrow(() -> new IllegalArgumentException("Anúncio não encontrado."));
+        atualizarMedia(anuncio);
         return AvaliacaoAnuncioResponseDTO.fromEntity(atualizado, usuario.getNome());
     }
 
@@ -98,7 +118,10 @@ public class AvaliacaoAnuncioService {
         AvaliacaoAnuncio avaliacao = repository.findById(id)
                 .orElseThrow(() -> new RuntimeException("Avaliação não encontrada"));
         validarAutorDaAvaliacao(avaliacao, usuario.getId());
+        Anuncio anuncio = anuncioRepository.findById(avaliacao.getAnuncioId())
+                .orElseThrow(() -> new IllegalArgumentException("Anúncio não encontrado."));
         repository.delete(avaliacao);
+        atualizarMedia(anuncio);
     }
 
     private void validarComentario(String comentario) {
@@ -108,6 +131,37 @@ public class AvaliacaoAnuncioService {
         if (comentario.length() > COMENTARIO_MAXIMO_CARACTERES) {
             throw new IllegalArgumentException("O comentário deve ter no máximo 2000 caracteres.");
         }
+    }
+
+    private void validarNota(Short nota) {
+        if (nota == null || nota < 1 || nota > 5) {
+            throw new IllegalArgumentException("A avaliação deve ser de 1 a 5 estrelas.");
+        }
+    }
+
+    private void atualizarMedia(Anuncio anuncio) {
+        List<Short> notas = repository.findByAnuncioId(anuncio.getId()).stream()
+                .map(AvaliacaoAnuncio::getNota)
+                .filter(Objects::nonNull)
+                .toList();
+        int total = notas.size();
+        BigDecimal soma = notas.stream()
+                .map(nota -> BigDecimal.valueOf(nota.longValue()))
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+
+        anuncio.setTotalAvaliacoes(total);
+        anuncio.setNotaMedia(total == 0
+                ? BigDecimal.ZERO
+                : soma.divide(BigDecimal.valueOf(total), 2, RoundingMode.HALF_UP));
+        anuncioRepository.save(anuncio);
+    }
+
+    private String criarMensagemNotificacao(String nomeUsuario, Anuncio anuncio) {
+        String titulo = anuncio.getImovel() != null && anuncio.getImovel().getTitulo() != null
+                ? anuncio.getImovel().getTitulo()
+                : "seu imóvel";
+        String mensagem = nomeUsuario + " comentou no seu anúncio \"" + titulo + "\".";
+        return mensagem.length() <= 500 ? mensagem : mensagem.substring(0, 497) + "...";
     }
 
     private void validarPodeComentar(Anuncio anuncio, UUID usuarioId) {

@@ -195,6 +195,10 @@ document.addEventListener('DOMContentLoaded', () => {
             ].filter(Boolean).join(' • ');
             const imagem = anuncio.fotoCapa || imagemPadrao;
             const linkDetalhes = `detalhes-imovel.html?id=${encodeURIComponent(anuncio.id)}`;
+            const totalAvaliacoes = Number(anuncio.totalAvaliacoes || 0);
+            const resumoAvaliacao = totalAvaliacoes > 0
+                ? `<p class="mt-2 flex items-center gap-1 text-xs text-brand-textSecondary"><span class="text-base text-brand-gold" aria-hidden="true">★</span><span>${Number(anuncio.notaMedia || 0).toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 })} (${totalAvaliacoes} avaliações)</span></p>`
+                : '<p class="mt-2 text-xs text-brand-textSecondary">Ainda sem avaliações</p>';
 
             return `
                 <article class="bg-[#fbf9f4] border border-[#dfd7c8] rounded-2xl overflow-hidden shadow-md hover:shadow-xl transition duration-300 flex flex-col group">
@@ -214,6 +218,7 @@ document.addEventListener('DOMContentLoaded', () => {
                             <span class="material-symbols-outlined text-sm text-brand-gold">location_on</span>
                             <span>${escaparHTML(localizacao || 'Localização não informada')}</span>
                         </p>
+                        ${resumoAvaliacao}
                         ${atributos.length ? `<div class="grid grid-cols-1 gap-x-2 gap-y-2 border-y border-[#eee8de] py-3 mt-3 text-[11px] text-brand-textSecondary">${atributos.join('')}</div>` : ''}
                         ${tags ? `<div class="flex flex-wrap gap-1 mt-3">${tags}</div>` : ''}
                         <div class="grid grid-cols-2 gap-2 mt-auto pt-4">

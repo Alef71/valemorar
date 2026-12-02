@@ -94,6 +94,20 @@
                 <p class="text-sm text-brand-textSecondary mt-1">Gerencie seu perfil, endereço e anúncios do sistema.</p>
             </div>
 
+            <section id="notificacoes-perfil" class="content-box bg-[#fbf9f4] p-6 rounded-2xl border border-[#dfd7c8] shadow-sm" aria-labelledby="notificacoes-titulo">
+                <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
+                    <div class="flex items-center gap-2">
+                        <h3 id="notificacoes-titulo" class="text-lg font-bold text-brand-textPrimary">Notificações</h3>
+                        <span id="notificacoes-nao-lidas" class="hidden rounded-full bg-brand-gold px-2 py-0.5 text-xs font-bold text-white" aria-label="Notificações não lidas">0</span>
+                    </div>
+                    <button id="btn-atualizar-notificacoes" type="button" class="text-xs font-bold text-brand-green underline">Atualizar</button>
+                </div>
+                <div id="notificacoes-lista" class="space-y-3" aria-live="polite">
+                    <p class="text-sm text-brand-textSecondary">Carregando notificações...</p>
+                </div>
+                <p id="notificacoes-status" class="mt-3 text-xs text-brand-textSecondary" role="status" aria-live="polite"></p>
+            </section>
+
             <!-- CARD DE ENDEREÇO CADASTRADO DO PERFIL -->
             <div class="content-box bg-[#fbf9f4] p-6 rounded-2xl border border-[#dfd7c8] shadow-sm">
                 <h3 class="text-lg font-bold text-brand-textPrimary mb-3">Meu Endereço Pessoal</h3>

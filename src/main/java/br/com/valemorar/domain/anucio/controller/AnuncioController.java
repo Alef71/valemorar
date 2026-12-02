@@ -3,6 +3,7 @@ package br.com.valemorar.domain.anucio.controller;
 import br.com.valemorar.domain.anucio.dto.AnuncioCreateDTO;
 import br.com.valemorar.domain.anucio.dto.AnuncioResponseDTO;
 import br.com.valemorar.domain.anucio.service.AnuncioService;
+import br.com.valemorar.domain.usuario.Usuario;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
@@ -14,6 +15,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.web.PageableDefault;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
 import java.math.BigDecimal;
@@ -41,14 +43,16 @@ public class AnuncioController {
         return ResponseEntity.status(HttpStatus.CREATED).body(anuncioService.criar(dto));
     }
 
-    @Operation(summary = "Listar todos os anúncios", description = "Retorna uma página de anúncios com endereço completo do imóvel; essas informações são públicas")
+    @Operation(summary = "Listar todos os anúncios", description = "Retorna uma página de anúncios com endereço completo do imóvel. Os dados de contato do anunciante são incluídos somente para usuários autenticados.")
     @ApiResponse(responseCode = "200", description = "Página retornada com sucesso")
     @GetMapping
-    public ResponseEntity<Page<AnuncioResponseDTO>> listarTodos(@PageableDefault(size = 10) Pageable pageable) {
-        return ResponseEntity.ok(anuncioService.listarTodos(pageable));
+    public ResponseEntity<Page<AnuncioResponseDTO>> listarTodos(
+            @PageableDefault(size = 10) Pageable pageable,
+            @AuthenticationPrincipal Usuario usuario) {
+        return ResponseEntity.ok(ocultarContatoDeVisitante(anuncioService.listarTodos(pageable), usuario));
     }
 
-    @Operation(summary = "Buscar anúncios com filtros avançados", description = "Filtra anúncios por tipo de imóvel, faixa de preço, número de quartos e tags de proximidade (RF07 e RF08)")
+    @Operation(summary = "Buscar anúncios com filtros avançados", description = "Filtra anúncios por tipo de imóvel, faixa de preço, número de quartos e tags de proximidade (RF07 e RF08). Os dados de contato do anunciante são incluídos somente para usuários autenticados.")
     @ApiResponse(responseCode = "200", description = "Busca realizada com sucesso")
     @GetMapping("/busca")
     public ResponseEntity<Page<AnuncioResponseDTO>> buscarComFiltros(
@@ -57,28 +61,44 @@ public class AnuncioController {
             @Parameter(description = "Valor máximo do aluguel/venda") @RequestParam(required = false) BigDecimal precoMax,
             @Parameter(description = "Número mínimo de quartos") @RequestParam(required = false) Integer quartos,
             @Parameter(description = "Tags de pontos de interesse ex: IFNMG, UFVJM (RF07)") @RequestParam(required = false) List<String> tags,
-            @PageableDefault(size = 10) Pageable pageable) {
+            @PageableDefault(size = 10) Pageable pageable,
+            @AuthenticationPrincipal Usuario usuario) {
         return ResponseEntity
-                .ok(anuncioService.buscarComFiltros(tipoImovel, precoMin, precoMax, quartos, tags, pageable));
+                .ok(ocultarContatoDeVisitante(
+                        anuncioService.buscarComFiltros(tipoImovel, precoMin, precoMax, quartos, tags, pageable),
+                        usuario));
     }
 
-    @Operation(summary = "Buscar anúncio por ID", description = "Busca os detalhes de um anúncio específico pelo seu UUID")
+    @Operation(summary = "Buscar anúncio por ID", description = "Busca os detalhes de um anúncio específico pelo seu UUID. Os dados de contato do anunciante são incluídos somente para usuários autenticados.")
     @ApiResponses(value = {
             @ApiResponse(responseCode = "200", description = "Anúncio encontrado com sucesso"),
             @ApiResponse(responseCode = "400", description = "Anúncio não encontrado")
     })
     @GetMapping("/{id}")
-    public ResponseEntity<AnuncioResponseDTO> buscarPorId(@PathVariable UUID id) {
-        return ResponseEntity.ok(anuncioService.buscarPorId(id));
+    public ResponseEntity<AnuncioResponseDTO> buscarPorId(
+            @PathVariable UUID id,
+            @AuthenticationPrincipal Usuario usuario) {
+        return ResponseEntity.ok(ocultarContatoDeVisitante(anuncioService.buscarPorId(id), usuario));
     }
 
-    @Operation(summary = "Buscar anúncios por anunciante", description = "Retorna os anúncios publicados por um anunciante específico")
+    @Operation(summary = "Buscar anúncios por anunciante", description = "Retorna os anúncios publicados por um anunciante específico. Os dados de contato do anunciante são incluídos somente para usuários autenticados.")
     @ApiResponse(responseCode = "200", description = "Página retornada com sucesso")
     @GetMapping("/anunciante/{anuncianteId}")
     public ResponseEntity<Page<AnuncioResponseDTO>> buscarPorAnunciante(
             @PathVariable UUID anuncianteId,
-            @PageableDefault(size = 10) Pageable pageable) {
-        return ResponseEntity.ok(anuncioService.buscarPorAnunciante(anuncianteId, pageable));
+            @PageableDefault(size = 10) Pageable pageable,
+            @AuthenticationPrincipal Usuario usuario) {
+        return ResponseEntity.ok(ocultarContatoDeVisitante(
+                anuncioService.buscarPorAnunciante(anuncianteId, pageable),
+                usuario));
+    }
+
+    private AnuncioResponseDTO ocultarContatoDeVisitante(AnuncioResponseDTO anuncio, Usuario usuario) {
+        return usuario == null ? anuncio.semDadosDeContato() : anuncio;
+    }
+
+    private Page<AnuncioResponseDTO> ocultarContatoDeVisitante(Page<AnuncioResponseDTO> anuncios, Usuario usuario) {
+        return usuario == null ? anuncios.map(AnuncioResponseDTO::semDadosDeContato) : anuncios;
     }
 
     @Operation(summary = "Atualizar anúncio", description = "Atualiza as informações de um anúncio existente")

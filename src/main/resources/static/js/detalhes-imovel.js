@@ -47,7 +47,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
     let anuncio;
     try {
-        anuncio = await requisitarJson(`/anuncios/${encodeURIComponent(idAnuncio)}`);
+        anuncio = await requisitarJson(`/anuncios/${encodeURIComponent(idAnuncio)}`, Boolean(token));
     } catch (error) {
         console.error('Erro ao carregar anúncio:', error);
         mostrarFalha('Não foi possível carregar as informações deste anúncio.');
@@ -122,6 +122,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         const preco = Number(dadosAnuncio.valor || 0);
 
         document.getElementById('imovel-titulo').innerText = titulo;
+        renderizarResumoAvaliacao(dadosAnuncio.notaMedia, dadosAnuncio.totalAvaliacoes);
         document.getElementById('badge-modalidade').innerText = modalidade;
         document.getElementById('badge-tipo').innerText = tipo;
         document.getElementById('imovel-descricao').innerText = descricao;
@@ -283,6 +284,26 @@ document.addEventListener('DOMContentLoaded', async () => {
         }
     }
 
+    function renderizarResumoAvaliacao(notaMedia, totalAvaliacoes) {
+        const resumo = document.getElementById('imovel-avaliacao');
+        const total = Number(totalAvaliacoes || 0);
+        if (total < 1) {
+            resumo.textContent = 'Ainda sem avaliações';
+            return;
+        }
+
+        const media = Number(notaMedia || 0);
+        resumo.innerHTML = `<span class="mr-1 text-brand-gold" aria-hidden="true">★</span><strong>${escaparHTML(media.toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 }))}</strong> (${total} ${total === 1 ? 'avaliação' : 'avaliações'})`;
+    }
+
+    async function atualizarResumoAvaliacao(anuncioId) {
+        const anuncioAtualizado = await requisitarJson(
+            `/anuncios/${encodeURIComponent(anuncioId)}`,
+            true
+        );
+        renderizarResumoAvaliacao(anuncioAtualizado.notaMedia, anuncioAtualizado.totalAvaliacoes);
+    }
+
     async function buscarLocaisProximos(google, mapa, centro, status, lista) {
         status.textContent = 'Buscando escolas, hospitais e comércios próximos...';
         try {
@@ -369,7 +390,22 @@ document.addEventListener('DOMContentLoaded', async () => {
         const texto = document.getElementById('comentario-texto');
         const status = document.getElementById('comentario-status');
         const lista = document.getElementById('lista-comentarios');
+        const notaStatus = document.getElementById('avaliacao-nota-status');
+        const notas = formulario.querySelectorAll('input[name="avaliacao-nota"]');
         secao.classList.remove('hidden');
+
+        notas.forEach(nota => {
+            nota.addEventListener('change', () => {
+                const valorSelecionado = Number(nota.value);
+                notas.forEach(opcao => {
+                    const estrela = opcao.nextElementSibling;
+                    const selecionada = Number(opcao.value) <= valorSelecionado;
+                    estrela.classList.toggle('text-brand-gold', selecionada);
+                    estrela.classList.toggle('text-stone-300', !selecionada);
+                });
+                notaStatus.textContent = `${valorSelecionado} de 5 estrelas selecionadas.`;
+            });
+        });
 
         const usuarioCache = (() => {
             try {
@@ -403,10 +439,17 @@ document.addEventListener('DOMContentLoaded', async () => {
                 const dataFormatada = data && !Number.isNaN(data.getTime())
                     ? data.toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' })
                     : '';
+                const nota = Number(comentario.nota);
+                const estrelas = Number.isInteger(nota) && nota >= 1 && nota <= 5
+                    ? `<span class="text-brand-gold" aria-label="${nota} de 5 estrelas">${'★'.repeat(nota)}<span class="text-stone-300">${'☆'.repeat(5 - nota)}</span></span>`
+                    : '';
                 return `
                     <article class="rounded-xl border border-[#dfd7c8] bg-[#fcfbf9] p-4">
                         <div class="mb-2 flex flex-wrap items-baseline justify-between gap-2">
-                            <h3 class="text-sm font-bold text-brand-green">${escaparHTML(comentario.usuarioNome || 'Usuário')}</h3>
+                            <div>
+                                <h3 class="text-sm font-bold text-brand-green">${escaparHTML(comentario.usuarioNome || 'Usuário')}</h3>
+                                ${estrelas ? `<div class="text-sm">${estrelas}</div>` : ''}
+                            </div>
                             ${dataFormatada ? `<time class="text-xs text-brand-textSecondary">${escaparHTML(dataFormatada)}</time>` : ''}
                         </div>
                         <p class="whitespace-pre-line break-words text-sm leading-relaxed text-brand-textPrimary">${escaparHTML(comentario.comentario)}</p>
@@ -432,6 +475,12 @@ document.addEventListener('DOMContentLoaded', async () => {
 
         formulario.addEventListener('submit', async evento => {
             evento.preventDefault();
+            const notaSelecionada = formulario.querySelector('input[name="avaliacao-nota"]:checked');
+            if (!notaSelecionada) {
+                notaStatus.textContent = 'Selecione uma nota de 1 a 5 estrelas.';
+                formulario.querySelector('input[name="avaliacao-nota"]')?.focus();
+                return;
+            }
             const comentario = texto.value.trim();
             if (!comentario) {
                 status.textContent = 'Escreva um comentário antes de enviar.';
@@ -452,6 +501,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                     },
                     body: JSON.stringify({
                         anuncioId: dadosAnuncio.id,
+                        nota: Number(notaSelecionada.value),
                         comentario
                     })
                 });
@@ -467,7 +517,19 @@ document.addEventListener('DOMContentLoaded', async () => {
                 }
 
                 texto.value = '';
+                notaSelecionada.checked = false;
+                notas.forEach(opcao => {
+                    opcao.nextElementSibling.classList.remove('text-brand-gold');
+                    opcao.nextElementSibling.classList.add('text-stone-300');
+                });
+                notaStatus.textContent = 'Selecione de 1 a 5 estrelas.';
                 status.textContent = 'Comentário publicado com sucesso.';
+                try {
+                    await atualizarResumoAvaliacao(dadosAnuncio.id);
+                } catch (error) {
+                    console.error('A avaliação foi publicada, mas a média não pôde ser atualizada:', error);
+                    status.textContent = 'Comentário publicado, mas não foi possível atualizar a média agora.';
+                }
                 try {
                     const comentarios = await requisitarJson(`/avaliacoes-anuncio/anuncio/${encodeURIComponent(dadosAnuncio.id)}`);
                     renderizarComentarios(Array.isArray(comentarios) ? comentarios : []);
@@ -485,6 +547,18 @@ document.addEventListener('DOMContentLoaded', async () => {
     }
 
     function configurarContato(dadosLocador, titulo, falhaDetalhes, dadosAnuncio) {
+        const dadosContato = document.getElementById('contato-dados-anunciante');
+        const cadastroContato = document.getElementById('contato-cadastro');
+        const contatoNaoLiberado = !dadosAnuncio?.anuncianteNome
+            && !dadosAnuncio?.anuncianteEmail
+            && !dadosAnuncio?.anuncianteTelefone
+            && !dadosAnuncio?.anuncianteFotoPerfil;
+        if (!token || contatoNaoLiberado) {
+            dadosContato.classList.add('hidden');
+            cadastroContato.classList.remove('hidden');
+            return;
+        }
+
         const nomeElem = document.getElementById('proprietario-nome');
         const inicialElem = document.getElementById('proprietario-inicial');
         const fotoElem = document.getElementById('proprietario-foto');
@@ -522,17 +596,6 @@ document.addEventListener('DOMContentLoaded', async () => {
             const numero = String(telefone).replace(/\D/g, '');
             telefoneElem.innerText = formatarTelefone(numero);
             telefoneElem.classList.remove('hidden');
-        }
-
-        if (!token) {
-            if (telefone) {
-                configurarWhatsapp(telefone, titulo, formulario);
-            } else {
-                mensagemAviso.innerText = 'Entre na sua conta para consultar o telefone ou WhatsApp do anunciante.';
-                aviso.classList.remove('hidden');
-                linkLogin.classList.remove('hidden');
-            }
-            return;
         }
 
         if (!telefone) {

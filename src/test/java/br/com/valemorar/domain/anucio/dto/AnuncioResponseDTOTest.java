@@ -86,4 +86,25 @@ class AnuncioResponseDTOTest {
         assertNull(response.vagasGaragem());
         assertNull(response.areaTotal());
     }
+
+    @Test
+    void removesAdvertiserContactInformationForVisitors() {
+        Anuncio anuncio = new Anuncio();
+        AnuncioResponseDTO response = AnuncioResponseDTO.fromEntity(
+                anuncio,
+                null,
+                "Ana",
+                "ana@example.com",
+                "capa.jpg",
+                "perfil.jpg",
+                "31999999999");
+
+        AnuncioResponseDTO visitante = response.semDadosDeContato();
+
+        assertNull(visitante.anuncianteNome());
+        assertNull(visitante.anuncianteEmail());
+        assertNull(visitante.anuncianteFotoPerfil());
+        assertNull(visitante.anuncianteTelefone());
+        assertEquals("capa.jpg", visitante.fotoCapa());
+    }
 }

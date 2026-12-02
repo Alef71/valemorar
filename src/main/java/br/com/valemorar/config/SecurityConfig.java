@@ -72,6 +72,8 @@ public class SecurityConfig {
                                                 .permitAll()
 
                                                 // Endpoints Restritos para Administradores
+                                                .requestMatchers(HttpMethod.GET, "/api/notificacoes").hasRole("ADMIN")
+                                                .requestMatchers(HttpMethod.POST, "/api/notificacoes").hasRole("ADMIN")
                                                 .requestMatchers(HttpMethod.GET, "/api/usuarios").hasRole("ADMIN")
                                                 .requestMatchers(HttpMethod.PATCH, "/api/usuarios/{id}/bloquear")
                                                 .hasRole("ADMIN")

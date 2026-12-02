@@ -48,6 +48,11 @@ document.addEventListener('DOMContentLoaded', async () => {
     const userAvatarElem = document.getElementById('user-avatar');
     const btnSelecionarFotoPerfil = document.getElementById('btn-selecionar-foto-perfil');
     const headerCityElem = document.getElementById('header-user-city');
+    const notificacoesLista = document.getElementById('notificacoes-lista');
+    const notificacoesNaoLidas = document.getElementById('notificacoes-nao-lidas');
+    const notificacoesStatus = document.getElementById('notificacoes-status');
+    const btnAtualizarNotificacoes = document.getElementById('btn-atualizar-notificacoes');
+    let notificacoes = [];
 
     // Elementos de Modais do Perfil e Endereço
     const modalPerfil = document.getElementById('modal-perfil');
@@ -119,6 +124,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
         atualizarInterfacePerfil();
         carregarEnderecoUsuario();
+        await carregarNotificacoes();
     }
 
     function atualizarInterfacePerfil() {
@@ -171,6 +177,101 @@ document.addEventListener('DOMContentLoaded', async () => {
             </div>
         `;
     }
+
+    function renderizarNotificacoes() {
+        if (!notificacoesLista) return;
+
+        const quantidadeNaoLidas = notificacoes.filter(notificacao => !notificacao.lida).length;
+        if (notificacoesNaoLidas) {
+            notificacoesNaoLidas.textContent = String(quantidadeNaoLidas);
+            notificacoesNaoLidas.classList.toggle('hidden', quantidadeNaoLidas === 0);
+        }
+
+        if (notificacoes.length === 0) {
+            notificacoesLista.innerHTML = '<p class="text-sm text-brand-textSecondary">Você não tem notificações no momento.</p>';
+            return;
+        }
+
+        notificacoesLista.innerHTML = notificacoes.map(notificacao => {
+            const data = notificacao.criadoEm ? new Date(notificacao.criadoEm) : null;
+            const dataFormatada = data && !Number.isNaN(data.getTime())
+                ? data.toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' })
+                : '';
+            const linkAnuncio = notificacao.anuncioId
+                ? `<a href="detalhes-imovel.html?id=${encodeURIComponent(notificacao.anuncioId)}" class="text-xs font-bold text-brand-green underline">Ver anúncio</a>`
+                : '';
+            const acaoLida = notificacao.lida
+                ? ''
+                : `<button type="button" data-notificacao-ler="${escaparHTML(notificacao.id)}" class="text-xs font-bold text-brand-green underline">Marcar como lida</button>`;
+
+            return `
+                <article class="rounded-xl border border-[#dfd7c8] ${notificacao.lida ? 'bg-[#fcfbf9]' : 'bg-brand-cream'} p-4">
+                    <p class="text-sm text-brand-textPrimary">${escaparHTML(notificacao.mensagem)}</p>
+                    <div class="mt-3 flex flex-wrap items-center justify-between gap-3">
+                        ${dataFormatada ? `<time class="text-xs text-brand-textSecondary">${escaparHTML(dataFormatada)}</time>` : ''}
+                        <div class="flex items-center gap-3">${linkAnuncio}${acaoLida}</div>
+                    </div>
+                </article>`;
+        }).join('');
+    }
+
+    async function carregarNotificacoes() {
+        if (!notificacoesLista) return;
+        if (!usuarioLogado?.id) {
+            notificacoesLista.innerHTML = '<p class="text-sm text-red-700">Não foi possível identificar seu perfil para carregar as notificações.</p>';
+            return;
+        }
+
+        notificacoesLista.innerHTML = '<p class="text-sm text-brand-textSecondary">Carregando notificações...</p>';
+        try {
+            const response = await fetch(
+                `${API_BASE}/notificacoes/usuario/${encodeURIComponent(usuarioLogado.id)}`,
+                { headers: { Accept: 'application/json', Authorization: `Bearer ${token}` } }
+            );
+            if (!response.ok) {
+                throw new Error(`Falha ao carregar notificações (HTTP ${response.status}).`);
+            }
+
+            const resultado = await response.json();
+            if (!Array.isArray(resultado)) {
+                throw new Error('A API retornou um formato inesperado para as notificações.');
+            }
+            notificacoes = resultado;
+            renderizarNotificacoes();
+            if (notificacoesStatus) notificacoesStatus.textContent = '';
+        } catch (error) {
+            console.error('Não foi possível carregar as notificações do perfil:', error);
+            notificacoesLista.innerHTML = '<p class="text-sm text-red-700">Não foi possível carregar as notificações. Tente novamente.</p>';
+        }
+    }
+
+    btnAtualizarNotificacoes?.addEventListener('click', carregarNotificacoes);
+    notificacoesLista?.addEventListener('click', async evento => {
+        const botao = evento.target.closest('[data-notificacao-ler]');
+        if (!botao) return;
+
+        botao.disabled = true;
+        if (notificacoesStatus) notificacoesStatus.textContent = '';
+        try {
+            const response = await fetch(
+                `${API_BASE}/notificacoes/${encodeURIComponent(botao.dataset.notificacaoLer)}/ler`,
+                { method: 'PATCH', headers: { Accept: 'application/json', Authorization: `Bearer ${token}` } }
+            );
+            if (!response.ok) {
+                throw new Error(`Falha ao marcar notificação como lida (HTTP ${response.status}).`);
+            }
+            notificacoes = notificacoes.map(notificacao => (
+                notificacao.id === botao.dataset.notificacaoLer
+                    ? { ...notificacao, lida: true }
+                    : notificacao
+            ));
+            renderizarNotificacoes();
+        } catch (error) {
+            console.error('Não foi possível atualizar a notificação:', error);
+            if (notificacoesStatus) notificacoesStatus.textContent = 'Não foi possível marcar a notificação como lida. Tente novamente.';
+            botao.disabled = false;
+        }
+    });
 
     // 3. EDITAR PERFIL (PUT /api/usuarios/me)
     function abrirModalPerfil(selecionarFoto = false) {

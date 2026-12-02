@@ -46,6 +46,44 @@ public record AnuncioResponseDTO(
         String anuncianteFotoPerfil,
         String anuncianteTelefone) {
 
+    public AnuncioResponseDTO semDadosDeContato() {
+        return new AnuncioResponseDTO(
+                id,
+                imovelId,
+                anuncianteId,
+                logradouro,
+                numero,
+                complemento,
+                bairro,
+                cidade,
+                estado,
+                cep,
+                titulo,
+                descricao,
+                tipoImovel,
+                quartos,
+                banheiros,
+                vagasGaragem,
+                areaTotal,
+                aceitaPet,
+                tags,
+                valor,
+                modalidade,
+                valorCondominio,
+                valorIptu,
+                notaMedia,
+                totalAvaliacoes,
+                status,
+                publicadoEm,
+                expiraEm,
+                atualizadoEm,
+                null,
+                null,
+                fotoCapa,
+                null,
+                null);
+    }
+
     public static AnuncioResponseDTO fromEntity(Anuncio anuncio, Endereco endereco) {
         return fromEntity(anuncio, endereco, null, null);
     }
