@@ -42,6 +42,9 @@ public class Usuario {
     @Column(name = "foto_perfil")
     private String fotoPerfil;
 
+    @Column(length = 20)
+    private String telefone;
+
     @Column(name = "email_verificado_em")
     private LocalDateTime emailVerificadoEm;
 

@@ -43,7 +43,8 @@ public record AnuncioResponseDTO(
         String anuncianteNome,
         String anuncianteEmail,
         String fotoCapa,
-        String anuncianteFotoPerfil) {
+        String anuncianteFotoPerfil,
+        String anuncianteTelefone) {
 
     public static AnuncioResponseDTO fromEntity(Anuncio anuncio, Endereco endereco) {
         return fromEntity(anuncio, endereco, null, null);
@@ -73,6 +74,17 @@ public record AnuncioResponseDTO(
             String anuncianteEmail,
             String fotoCapa,
             String anuncianteFotoPerfil) {
+        return fromEntity(anuncio, endereco, anuncianteNome, anuncianteEmail, fotoCapa, anuncianteFotoPerfil, null);
+    }
+
+    public static AnuncioResponseDTO fromEntity(
+            Anuncio anuncio,
+            Endereco endereco,
+            String anuncianteNome,
+            String anuncianteEmail,
+            String fotoCapa,
+            String anuncianteFotoPerfil,
+            String anuncianteTelefone) {
         Imovel imovel = anuncio.getImovel();
 
         return new AnuncioResponseDTO(
@@ -108,6 +120,7 @@ public record AnuncioResponseDTO(
                 anuncianteNome,
                 anuncianteEmail,
                 fotoCapa,
-                anuncianteFotoPerfil);
+                anuncianteFotoPerfil,
+                anuncianteTelefone);
     }
 }

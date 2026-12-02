@@ -161,7 +161,6 @@ document.addEventListener('DOMContentLoaded', () => {
                 .toLocaleLowerCase('pt-BR');
             const tipo = escaparHTML(tipoOriginal.charAt(0).toLocaleUpperCase('pt-BR') + tipoOriginal.slice(1));
             const titulo = imovel.titulo || anuncio.titulo || tipo;
-            const descricao = imovel.descricao || anuncio.descricao || '';
             const preco = Number(anuncio.valor || 0).toLocaleString('pt-BR', {
                 style: 'currency',
                 currency: 'BRL'
@@ -198,7 +197,7 @@ document.addEventListener('DOMContentLoaded', () => {
             const linkDetalhes = `detalhes-imovel.html?id=${encodeURIComponent(anuncio.id)}`;
 
             return `
-                <article class="bg-brand-cream border border-[#ebe5db] rounded-2xl overflow-hidden shadow-sm hover:shadow-lg transition duration-300 flex flex-col group">
+                <article class="bg-[#fbf9f4] border border-[#dfd7c8] rounded-2xl overflow-hidden shadow-md hover:shadow-xl transition duration-300 flex flex-col group">
                     <a href="${linkDetalhes}" class="relative h-56 w-full bg-stone-100 overflow-hidden block" aria-label="Ver ${tipo}">
                         <img src="${escaparHTML(imagem)}" alt="${escaparHTML(titulo)}" loading="lazy" class="w-full h-full object-cover group-hover:scale-105 transition duration-500" onerror="this.onerror=null;this.src='${imagemPadrao}'">
                         <span class="absolute top-3 left-3 bg-brand-green text-white text-[10px] font-bold px-2.5 py-1 rounded-md uppercase tracking-wider">${modalidade}</span>
@@ -211,7 +210,6 @@ document.addEventListener('DOMContentLoaded', () => {
                         </div>
                         ${custoAdicional ? `<p class="text-[11px] text-brand-textSecondary mt-1">${escaparHTML(custoAdicional)}</p>` : ''}
                         <h3 class="font-serif text-xl leading-tight text-brand-textPrimary mt-2">${escaparHTML(titulo)}</h3>
-                        ${descricao ? `<p class="text-xs text-brand-textSecondary mt-1">${escaparHTML(descricao)}</p>` : ''}
                         <p class="text-xs text-brand-textSecondary mt-2 flex items-center gap-1 min-h-5">
                             <span class="material-symbols-outlined text-sm text-brand-gold">location_on</span>
                             <span>${escaparHTML(localizacao || 'Localização não informada')}</span>

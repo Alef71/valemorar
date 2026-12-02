@@ -12,6 +12,7 @@ public record UsuarioResponseDTO(
         String nome,
         String email,
         String fotoPerfil,
+        String telefone,
         StatusUsuarioEnum status,
         PerfilEnum perfil,
         LocalDateTime criadoEm) {
@@ -22,6 +23,7 @@ public record UsuarioResponseDTO(
                 usuario.getNome(),
                 usuario.getEmail(),
                 usuario.getFotoPerfil(),
+                usuario.getTelefone(),
                 usuario.getStatus(),
                 usuario.getPerfil(),
                 usuario.getCriadoEm());

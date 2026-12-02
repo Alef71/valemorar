@@ -175,6 +175,8 @@ document.addEventListener('DOMContentLoaded', async () => {
     // 3. EDITAR PERFIL (PUT /api/usuarios/me)
     function abrirModalPerfil(selecionarFoto = false) {
         if (editNome) editNome.value = usuarioLogado?.nome || '';
+        const editTelefone = document.getElementById('edit-telefone');
+        if (editTelefone) editTelefone.value = usuarioLogado?.telefone || '';
         if (editFotoFile) editFotoFile.value = '';
         if (editFotoPreview) {
             const foto = usuarioLogado?.fotoPerfil || usuarioLogado?.fotoUrl;
@@ -255,7 +257,13 @@ document.addEventListener('DOMContentLoaded', async () => {
                     fotoPerfil = usuarioComFoto.fotoPerfil;
                 }
 
-                const payload = { nome: nomeVal, fotoPerfil };
+                const telefoneVal = document.getElementById('edit-telefone')?.value.trim() || '';
+                const telefoneDigitos = telefoneVal.replace(/\D/g, '');
+                if (telefoneDigitos && (telefoneDigitos.length < 10 || telefoneDigitos.length > 13)) {
+                    return alert('Informe um telefone válido com DDD.');
+                }
+
+                const payload = { nome: nomeVal, fotoPerfil, telefone: telefoneDigitos || null };
                 const res = await fetch(`${API_BASE}/usuarios/me`, {
                     method: 'PUT',
                     headers: {
@@ -321,12 +329,12 @@ document.addEventListener('DOMContentLoaded', async () => {
             };
 
             try {
-                const chaveEndereco = obterChavesEndereco(usuarioLogado)[0];
-                if (!chaveEndereco) {
+                const chavesParaSalvar = obterChavesEndereco(usuarioLogado);
+                if (!chavesParaSalvar.length) {
                     throw new Error('Não foi possível identificar o usuário para salvar o endereço.');
                 }
 
-                localStorage.setItem(chaveEndereco, JSON.stringify(payload));
+                chavesParaSalvar.forEach(chave => localStorage.setItem(chave, JSON.stringify(payload)));
                 enderecoUsuarioMemoria = payload;
                 renderizarEnderecoUsuario(enderecoUsuarioMemoria);
                 alert('Endereço salvo apenas neste navegador.');

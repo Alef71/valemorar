@@ -489,7 +489,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         const inicialElem = document.getElementById('proprietario-inicial');
         const fotoElem = document.getElementById('proprietario-foto');
         const emailElem = document.getElementById('proprietario-email');
-        const linkWhatsapp = document.getElementById('btn-whatsapp');
+        const telefoneElem = document.getElementById('proprietario-telefone');
         const formulario = document.getElementById('form-contato-direto');
         const aviso = document.getElementById('contato-indisponivel');
         const mensagemAviso = document.getElementById('contato-mensagem');
@@ -517,10 +517,16 @@ document.addEventListener('DOMContentLoaded', async () => {
             emailElem.classList.remove('hidden');
         }
 
-        const telefone = dadosLocador?.whatsapp || dadosLocador?.telefone;
+        const telefone = dadosAnuncio?.anuncianteTelefone || dadosLocador?.whatsapp || dadosLocador?.telefone;
+        if (telefone) {
+            const numero = String(telefone).replace(/\D/g, '');
+            telefoneElem.innerText = formatarTelefone(numero);
+            telefoneElem.classList.remove('hidden');
+        }
+
         if (!token) {
             if (telefone) {
-                configurarWhatsapp(telefone, titulo, linkWhatsapp, formulario);
+                configurarWhatsapp(telefone, titulo, formulario);
             } else {
                 mensagemAviso.innerText = 'Entre na sua conta para consultar o telefone ou WhatsApp do anunciante.';
                 aviso.classList.remove('hidden');
@@ -530,33 +536,32 @@ document.addEventListener('DOMContentLoaded', async () => {
         }
 
         if (!telefone) {
-            if (falhaDetalhes?.status === 400) {
-                aviso.classList.add('hidden');
-                return;
-            }
-            mensagemAviso.innerText = falhaDetalhes
+            mensagemAviso.innerText = falhaDetalhes && falhaDetalhes.status !== 400
                 ? 'Não foi possível carregar os dados de contato. Verifique sua sessão e tente novamente.'
                 : 'O anunciante ainda não cadastrou telefone ou WhatsApp.';
             aviso.classList.remove('hidden');
             return;
         }
 
-        configurarWhatsapp(telefone, titulo, linkWhatsapp, formulario);
+        configurarWhatsapp(telefone, titulo, formulario);
     }
 
-    function configurarWhatsapp(telefone, titulo, linkWhatsapp, formulario) {
+    function formatarTelefone(numero) {
+        const local = numero.startsWith('55') && numero.length > 11 ? numero.slice(2) : numero;
+        if (local.length === 11) return `(${local.slice(0, 2)}) ${local.slice(2, 7)}-${local.slice(7)}`;
+        if (local.length === 10) return `(${local.slice(0, 2)}) ${local.slice(2, 6)}-${local.slice(6)}`;
+        return local;
+    }
+
+    function configurarWhatsapp(telefone, titulo, formulario) {
         const numero = String(telefone).replace(/\D/g, '');
         const numeroInternacional = numero.startsWith('55') ? numero : `55${numero}`;
-        const urlWhatsapp = `https://wa.me/${numeroInternacional}?text=${encodeURIComponent(`Olá, tenho interesse no imóvel: ${titulo}`)}`;
-        linkWhatsapp.href = urlWhatsapp;
-        linkWhatsapp.classList.remove('hidden');
-        linkWhatsapp.classList.add('flex');
         formulario.classList.remove('hidden');
         formulario.addEventListener('submit', evento => {
             evento.preventDefault();
             const nome = document.getElementById('msg-nome').value.trim();
             const texto = document.getElementById('msg-texto').value.trim();
-            const mensagem = `Olá, meu nome é ${nome}. Tenho interesse no imóvel "${titulo}". ${texto}`;
+            const mensagem = `Olá, meu nome é ${nome}. Tenho interesse no post "${titulo}" que vi no site Vale Morar. ${texto}`;
             window.open(`https://wa.me/${numeroInternacional}?text=${encodeURIComponent(mensagem)}`, '_blank', 'noopener');
         });
     }

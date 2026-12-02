@@ -9,22 +9,96 @@
   padding: 2rem 1rem;
 }
 
-.auth-card {
-  background-color: var(--color-bg-surface);
-  padding: 2.5rem;
-  border-radius: var(--radius-md);
+/* Header em creme, como nas demais páginas */
+header.app-header-sticky {
+  background-color: rgba(244, 239, 227, 0.9);
+}
+
+/* Cartão no padrão da página de detalhes */
+.auth-card.auth-card {
+  background-color: #fbf9f4;
+  padding: 0;
+  border-radius: 1rem;
   border: 1px solid var(--color-border);
+  border-top: 4px solid var(--color-primary);
   box-shadow: var(--shadow-md);
   width: 100%;
-  max-width: 420px;
+  max-width: 56rem;
+  align-items: stretch;
+}
+
+.auth-card > div:first-child {
+  min-height: 220px;
+}
+
+/* Imagem do banner completa, sem corte */
+.auth-card > div:first-child {
+  background: linear-gradient(to bottom, #d6d5c4 0%, #a9b39f 45%, #2f4a3a 100%);
+  overflow: hidden;
+}
+
+.auth-card > div:first-child > img {
+  object-fit: contain;
+  object-position: center top;
+  opacity: 1;
+}
+
+.auth-card > div:last-child {
+  padding: 2rem;
+  min-width: 0;
+}
+
+.auth-card .form-group input {
+  border-radius: 0.75rem;
+  background-color: #fcfbf9;
+  border: 1px solid var(--color-border);
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+
+.auth-card .form-group input:focus {
+  border-color: var(--color-primary);
+  box-shadow: 0 0 0 3px rgba(23, 58, 42, 0.12);
+}
+
+.auth-card .btn-submit {
+  border-radius: 0.75rem;
 }
 
 .auth-title {
-  font-size: 1.4rem;
-  margin-bottom: 1.5rem;
-  text-align: center;
+  font-size: 1.5rem;
   color: var(--color-primary);
   font-weight: 700;
+}
+
+/* Cadastro: formulário mais longo, banner acompanha a altura */
+.auth-card:has(#view-cadastro:not(.hidden)) > div:first-child {
+  min-height: 100%;
+}
+
+@media (min-width: 768px) {
+  .auth-card > div:first-child {
+    min-height: 480px;
+  }
+
+  .auth-card:has(#view-cadastro:not(.hidden)) {
+    max-width: 64rem;
+  }
+}
+
+@media (max-width: 767px) {
+  .main-container {
+    align-items: flex-start;
+    padding: 1rem 0.75rem 1.5rem;
+  }
+
+  .auth-card > div:first-child {
+    min-height: 280px;
+    padding: 1.25rem;
+  }
+
+  .auth-card > div:last-child {
+    padding: 1.5rem 1.25rem;
+  }
 }
 
 /* LINK DE TRANSIÇÃO (CADASTRAR / ENTRAR) */

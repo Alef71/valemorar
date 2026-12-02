@@ -82,6 +82,7 @@ public class UsuarioService {
 
         usuarioLogado.setNome(dto.nome());
         usuarioLogado.setFotoPerfil(dto.fotoPerfil());
+        usuarioLogado.setTelefone(normalizarTelefone(dto.telefone()));
         usuarioLogado.setAtualizadoEm(LocalDateTime.now());
 
         Usuario atualizado = usuarioRepository.save(usuarioLogado);
@@ -111,10 +112,19 @@ public class UsuarioService {
 
         usuario.setNome(dto.nome());
         usuario.setFotoPerfil(dto.fotoPerfil());
+        usuario.setTelefone(normalizarTelefone(dto.telefone()));
         usuario.setAtualizadoEm(LocalDateTime.now());
 
         Usuario atualizado = usuarioRepository.save(usuario);
         return UsuarioResponseDTO.fromEntity(atualizado);
+    }
+
+    private String normalizarTelefone(String telefone) {
+        if (telefone == null) {
+            return null;
+        }
+        String digitos = telefone.replaceAll("\\D", "");
+        return digitos.isEmpty() ? null : digitos;
     }
 
     @Transactional

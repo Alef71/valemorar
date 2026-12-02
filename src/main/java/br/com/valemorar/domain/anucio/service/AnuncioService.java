@@ -224,7 +224,8 @@ public class AnuncioService {
                     anunciante != null ? anunciante.getNome() : null,
                     anunciante != null ? anunciante.getEmail() : null,
                     imovel != null ? fotosCapa.get(imovel.getId()) : null,
-                    anunciante != null ? anunciante.getFotoPerfil() : null);
+                    anunciante != null ? anunciante.getFotoPerfil() : null,
+                    anunciante != null ? anunciante.getTelefone() : null);
         });
     }
 
@@ -251,7 +252,8 @@ public class AnuncioService {
                 anunciante != null ? anunciante.getNome() : null,
                 anunciante != null ? anunciante.getEmail() : null,
                 fotoCapa,
-                anunciante != null ? anunciante.getFotoPerfil() : null);
+                anunciante != null ? anunciante.getFotoPerfil() : null,
+                anunciante != null ? anunciante.getTelefone() : null);
     }
 
     private void validarAcessoAnunciante(UUID anuncianteId) {
